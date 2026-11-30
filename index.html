@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>三段视频为什么多一帧？｜ComfyUI 分段排错实验 · 半个内行 Half Insider</title>
+<meta name="description" content="ComfyUI 导出后的三段拼接实验：统一尺寸、定位第 29/30 帧重复、只补缺段。附双语命令、实测版本以及 90 帧修复对照。">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#faf8f3;color:#192d32;font:1.05rem/1.65 "Source Sans 3","Microsoft YaHei",system-ui,sans-serif}main,header,footer{width:min(68rem,92%);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap;padding:1.1em 0;border-bottom:1px solid #afbeb9}
+a{color:#005b57;text-underline-offset:.2em}a:focus-visible,[tabindex]:focus-visible{outline:3px solid #a04322;outline-offset:4px}
+header strong{letter-spacing:.03em}h1,h2,h3,p{margin:0 0 .7em}h1,h2{line-height:1.22;text-wrap:balance}h1{font-size:clamp(2.3rem,6vw,4.5rem);letter-spacing:-.04em}h2{font-size:clamp(1.65rem,3vw,2.4rem)}h3{font-size:1.12rem}
+section{padding:2.2em 0;border-bottom:1px solid #bcc9c4}.intro{padding:3.1em 0 2em}.intro p,.q p{max-width:78ch}.meta{font-size:.92rem;color:#475e5f}.result{display:flex;align-items:baseline;flex-wrap:wrap;gap:.15em .4em;color:#8d391d;font:700 clamp(2.5rem,6vw,4.5rem)/1.1 "IBM Plex Mono",monospace}.result span,h1 span{display:inline-block;white-space:nowrap}.result small{font:500 1rem/1.3 system-ui}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));gap:1.4em}.reading{margin:1em 0;background:#edf1eb;padding:1em 1.25em;border-left:4px solid #00675c}
+pre{background:#17363a;color:white;padding:1em;overflow:auto;font:.94rem/1.6 "IBM Plex Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.scroll{max-width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:start;font-size:.98rem}th,td{padding:.65em .75em;border-bottom:1px solid #bbcac4;vertical-align:top}th{color:#184c48;background:#e8eee7}caption{text-align:left;margin-bottom:.65em;color:#415857}footer{border:0;padding-bottom:2em}.q{margin:1.3em 0}.q:last-child{margin-bottom:0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media(max-width:40rem){body{font-size:1rem}table{min-width:32rem}th,td{padding:.55em .6em}}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Person","@id":"#writer","name":"半个内行","alternateName":"Half Insider","description":"以“半个内行 / Half Insider”发表 AI 工具与分段视频排错实测的个人作者。"},
+{"@type":["Product","CreativeWork"],"@id":"#guide","name":"ComfyUI 长视频连续分段排错实战指南","alternateName":"Troubleshooting Segmented ComfyUI Video Exports","author":{"@id":"#writer"},"inLanguage":"zh-CN","version":"1.0","description":"中文图文手册、离线实验脚本及实验台账。计划一次性售价人民币 69 元，尚未开放购买。","additionalProperty":{"@type":"PropertyValue","name":"计划售价（人民币元）","value":69}}]}
+</script>
+</head>
+<body>
+<header><strong>半个内行 <span lang="en">/ Half Insider</span></strong><nav aria-label="文档导航"><a href="#zh">中文诊断</a> · <a href="#en" lang="en">English guide</a></nav></header>
+<main>
+<section id="zh" class="intro"><p class="meta">免费诊断 · 实验版 1.0 · <time datetime="2026-11-29">2026-11-29</time></p>
+<h1><span>三段视频，</span><span>哪儿多出一帧？</span></h1>
+<p>如果三段都能播，拼完却在第一个接缝顿一下，先数帧。我们故意让第二段多带上一段的最后一帧，得到下面这个结果。</p>
+<p class="result"><span>91 → 90</span> <small>帧 · 修复后与参考片逐帧一致</small></p>
+</section>
+<section aria-labelledby="compare"><h2 id="compare">同一段测试片，三种故障</h2>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="zhcap"><table><caption id="zhcap">原片 320×180，固定 30 fps；每段 1 秒，全程 CPU，无损 FFV1。</caption>
+<thead><tr><th scope="col">症状</th><th scope="col">修复前</th><th scope="col">本轮改动</th><th scope="col">修复后</th></tr></thead>
+<tbody><tr><th scope="row">拼接失败</th><td>B 被缩成 160×90</td><td>用原始尺寸重导 B</td><td>三段共 90 帧</td></tr>
+<tr><th scope="row">接缝停一帧</th><td>共 91 帧，29、30 帧重复</td><td>B 恢复从第 30 帧取</td><td>90/90 帧像素匹配</td></tr>
+<tr><th scope="row">续跑缺文件</th><td>清单缺 C-return.mkv</td><td>保留 A/B，只补 C 后重合并</td><td>90/90 帧像素匹配</td></tr></tbody></table></div>
+<div class="reading"><strong>先在自己的电脑查一项</strong><p>把下面的文件名换成自己的导出片。逐段执行，对照宽高和实际读取的帧数。</p>
+<pre><code>ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=width,height,nb_read_frames -of json B.mkv</code></pre></div>
+<div class="q"><h3>第二段从 29 开始，为什么算重了一帧？</h3><p>从零编号，A 的 30 帧占 0 到 29。B 再取 29，该帧就进了成片两次。此例把 B 改为 30 到 59。若拍的是静物，还要核对帧的来源编号。</p></div>
+<div class="q"><h3>我需要整条重跑吗？</h3><p>文件级恢复中，A、B 原件可读、编号和尺寸无误，就先补 C，再比对结果。若缺的是模型状态或上下文，应先确认能恢复到哪个检查点。</p></div>
+<div class="q"><h3>手头只有 CPU，能跟做哪部分？</h3><p>以上三项均在 Windows 11 26200、Ryzen 9 9950X3D、Node 24.19.0、FFmpeg/ffprobe 9.1 上完成。另在 ComfyUI 0.46.0 核心节点 EmptyImage → SaveImage 上以 CPU 导出三张 PNG。未测其他版本、GPU 长推理或模型连续性。</p></div>
+</section>
+<section id="en" lang="en"><p class="meta">English diagnostic · Version 1.0 · 29 November 2026</p>
+<h2>Why does a three-segment export have one extra frame?</h2>
+<p>In our lossless fixture, a three-second master has 90 frames at 30 fps. Segment A ends at index 29. Start B at that same index and the join contains 91 frames. Compare the source indices as well as the decoded pixels.</p>
+<div class="scroll" role="region" tabindex="0" aria-labelledby="encap"><table><caption id="encap">Measured on a 320×180 synthetic source; frame indices start at zero.</caption><thead><tr><th scope="col">Symptom</th><th scope="col">Before</th><th scope="col">Single change</th><th scope="col">After</th></tr></thead><tbody>
+<tr><th scope="row">Concat fails</th><td>B is 160×90</td><td>Re-export B at its original dimensions</td><td>90 frames total</td></tr><tr><th scope="row">Join stalls</th><td>91 frames; 29 and 30 match</td><td>Start B at source index 30</td><td>90/90 frame hashes match</td></tr><tr><th scope="row">Resume fails</th><td>C-return.mkv missing</td><td>Restore C and remux the list</td><td>90/90 frame hashes match</td></tr></tbody></table></div>
+<div class="q"><h3>Can I keep the first two segments?</h3><p>Yes, if the exported files still decode and their indices and dimensions match your log. Model-state recovery needs its own checkpoint. The command above reads the dimensions and counts decoded video frames.</p></div>
+<div class="q"><h3>What hardware was tested?</h3><p>The assembly tests ran on a Ryzen 9 9950X3D CPU, Windows 11 build 26200, Node 24.19.0 and FFmpeg 9.1. Separately, ComfyUI 0.46.0 exported three PNGs via EmptyImage and SaveImage on CPU. GPU generation and longer timelines are outside these measurements.</p></div>
+</section>
+<section id="guide"><h2>ComfyUI 长视频连续分段排错实战指南</h2>
+<div class="steps"><div><p>完整版 v1.0 收录中文讲义、离线实验脚本与可复制台账。计划一次性售价 ¥69，尚未开放购买。个人作者以品牌“半个内行 / Half Insider”发表。</p></div>
+<div lang="en"><p><strong>Troubleshooting Segmented ComfyUI Video Exports.</strong> The Chinese-language guide includes an offline lab and a reproducibility log. Planned price: CNY 69 once. Sales have not opened. Published under Half Insider.</p></div></div>
+</section>
+</main><footer><span>复查工具 / <span lang="en">References</span></span><nav aria-label="官方文档"><a href="https://docs.comfy.org/built-in-nodes/SaveImage">ComfyUI Save Image</a> · <a href="https://ffmpeg.org/ffmpeg-filters.html#concat">FFmpeg concat</a> · <a href="https://ffmpeg.org/ffprobe.html">ffprobe</a></nav></footer>
+</body></html>
